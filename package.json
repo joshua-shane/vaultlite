@@ -1,0 +1,55 @@
+{
+  "name": "vaultlite",
+  "version": "0.1.0",
+  "description": "Local encrypted secrets vault for developers. AES-256-GCM + scrypt, zero runtime dependencies, injects secrets as environment variables at run time, and ships a git pre-commit guard. Windows-native, no server, no database.",
+  "type": "module",
+  "bin": {
+    "vaultlite": "dist/cli.js",
+    "vl": "dist/cli.js"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node scripts/run-tests.mjs",
+    "test:ci": "npm run build && node scripts/run-tests.mjs",
+    "docs:commands": "node scripts/generate-commands-doc.mjs",
+    "prepack": "npm run build"
+  },
+  "keywords": [
+    "secrets",
+    "vault",
+    "encryption",
+    "aes-256-gcm",
+    "scrypt",
+    "env",
+    "dotenv",
+    "pre-commit",
+    "git",
+    "cli",
+    "windows",
+    "zero-dependencies"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/joshua-shane/vaultlite"
+  },
+  "bugs": {
+    "url": "https://github.com/joshua-shane/vaultlite/issues"
+  },
+  "homepage": "https://github.com/joshua-shane/vaultlite#readme",
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.0",
+    "@types/node": "^24.0.0"
+  }
+}

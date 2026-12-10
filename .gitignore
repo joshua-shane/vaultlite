@@ -1,0 +1,45 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.npm/
+*.tgz
+
+# Logs
+*.log
+npm-debug.log*
+yarn-error.log*
+
+# Editor / OS noise
+.DS_Store
+.vscode-test/
+
+# Local environment and secrets.
+#
+# THE VAULT FILE MUST NEVER BE COMMITTED. The default vault filename is
+# `.vaultlite` (a single encrypted file, see README "Where secrets live").
+# It is encrypted with a passphrase-derived key, but committing it alongside
+# the passphrase file defeats the vault entirely, and an encrypted blob in
+# git history is a permanent target for offline cracking. The vault lives in
+# your home directory (or wherever --vault points), not in the repo — these
+# entries exist so a curious local vault never gets staged by accident.
+.env
+.env.*
+!.env.example
+.vaultlite
+.vaultlite.*
+*.vault
+vault.bin
+
+# Passphrase files used by CI and local demos. Must never be tracked:
+# a passphrase file is a passphrase.
+.ci-passphrase*
+.passphrase
+.passphrase.txt
+test-passphrase.txt
+
+# vaultlite export output (plaintext by design)
+vault-export.env
+vault-export.json
+vault-export.sh

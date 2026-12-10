@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: typecheck, build, test
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ["20", "22"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build
+        run: npm run build
+
+      - name: Test (offline)
+        run: npm test
+
+      - name: Docs match the command registry
+        run: |
+          npm run docs:commands
+          git diff --exit-code docs/COMMANDS.md || {
+            echo "docs/COMMANDS.md is stale — run 'npm run docs:commands' and commit"; exit 1; }
+
+      - name: Tracked files contain no credential shapes
+        # Scans `git ls-files` with vaultlite's OWN detector rules. Test
+        # fixtures are assembled at runtime from tests/values.mjs fragments,
+        # so nothing credential-shaped is ever committed.
+        run: node scripts/self-scan.mjs
+
+      - name: Guard self-test (vaultlite guards itself)
+        # Build a throwaway repo in /tmp with a gitignored TEST passphrase
+        # (no real vault, no real secret — the token is assembled at run
+        # time). Staging plaintext must make `guard` exit 1; a clean file
+        # must exit 0.
+        run: |
+          set -euo pipefail
+          TMP=$(mktemp -d)
+          cd "$TMP"
+          git init -q .
+          printf '%s\n' "ci-test-passphrase-not-a-real-secret-9x" > .ci-passphrase
+          node "$GITHUB_WORKSPACE/dist/cli.js" --vault "$TMP/.vaultlite" \
+            --passphrase-from-file .ci-passphrase init --quiet
+          printf '%s\n' "# throwaway clean file" > notes.md
+          git add notes.md
+          node "$GITHUB_WORKSPACE/dist/cli.js" --vault "$TMP/.vaultlite" guard
+          printf '%s\n' "TOKEN=$(node -e 'process.stdout.write("ghp_" + "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789")')" > leak.js
+          git add leak.js
+          set +e
+          node "$GITHUB_WORKSPACE/dist/cli.js" --vault "$TMP/.vaultlite" guard > /dev/null
+          code=$?
+          set -e
+          if [ "$code" -ne 1 ]; then
+            echo "expected guard to exit 1 on staged plaintext, got $code"; exit 1
+          fi
+          echo "guard correctly refused the synthetic leak"
+
+  windows:
+    name: Windows-native behaviour
+    runs-on: windows-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+        shell: bash
+      - name: Real vault roundtrip on Windows
+        shell: bash
+        run: |
+          set -euo pipefail
+          TMP=$(mktemp -d)
+          printf '%s\n' "windows-harness-passphrase-not-real-71" > "$TMP/pf.txt"
+          node dist/cli.js --vault "$TMP/.vaultlite" --passphrase-from-file "$TMP/pf.txt" init --quiet
+          node dist/cli.js --vault "$TMP/.vaultlite" --passphrase-from-file "$TMP/pf.txt" set WIN_KEY "windows-roundtrip-value-7" --quiet
+          OUT=$(node dist/cli.js --vault "$TMP/.vaultlite" --passphrase-from-file "$TMP/pf.txt" get WIN_KEY)
+          test "$OUT" = "windows-roundtrip-value-7"
+          node dist/cli.js --vault "$TMP/.vaultlite" --passphrase-from-file "$TMP/pf.txt" run --quiet -- node -e 'if (!process.env.WIN_KEY) process.exit(9)'
