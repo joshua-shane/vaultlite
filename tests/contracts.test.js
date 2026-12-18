@@ -32,6 +32,19 @@ test("dotenv: comments, export prefix, quotes, escapes", () => {
   assert.equal(map.INLINE, "value");
 });
 
+test("dotenv: escaped backslashes are consumed left to right", () => {
+  const B = String.raw;
+  const val = (src) => parseEnvFile(src)[0].value;
+  // `\\` is one literal backslash, so the `n` after it belongs to the filename.
+  // Substituting \n before \\ let that n pair with the second backslash and
+  // invent a newline, silently truncating the path.
+  assert.equal(val(B`DB_PATH="C:\\new_folder"`), "C:\\new_folder");
+  assert.ok(!val(B`DB_PATH="C:\\new_folder"`).includes("\n"), "no invented newline");
+  assert.equal(val(B`TEXT="line1\nline2"`), "line1\nline2", "a real \\n still expands");
+  assert.equal(val(B`TAIL="back\\"`), "back\\");
+  assert.equal(val(B`ODD="a\qb"`), "a\\qb", "unknown escapes keep their backslash");
+});
+
 test("dotenv: invalid line names the file and line number", () => {
   assert.throws(
     () => parseEnvFile("GOOD=1\nbroken line here\n", "x.env"),

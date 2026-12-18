@@ -68,11 +68,13 @@ function findClosing(s: string, openIdx: number, q: string): number {
   throw new Error("unterminated quote");
 }
 
+const DOUBLE_ESCAPES: Record<string, string> = { n: "\n", t: "\t", r: "\r", '"': '"', "\\": "\\" };
+
+/**
+ * One left-to-right pass. Replacing `\n` before `\\` lets the second backslash
+ * of `\\n` pair with the `n` and invent a newline, so a path like
+ * `C:\\new_folder` silently became `C:\` + LF + `ew_folder`.
+ */
 function unescapeDouble(v: string): string {
-  return v
-    .replace(/\\n/g, "\n")
-    .replace(/\\t/g, "\t")
-    .replace(/\\r/g, "\r")
-    .replace(/\\"/g, '"')
-    .replace(/\\\\/g, "\\");
+  return v.replace(/\\(.)/g, (_, c: string) => DOUBLE_ESCAPES[c] ?? "\\" + c);
 }

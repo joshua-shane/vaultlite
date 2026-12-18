@@ -15,6 +15,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `pre-commit` hook that printed "guard clean" and exited 0. Content is now
   scanned at any size the index hands back (measured ~60 ms per 4 MiB), and a blob
   that cannot be read is a `high` `unscanned-content` finding rather than a pass.
+- **`import` no longer corrupts escaped backslashes in double-quoted `.env`
+  values.** Escapes were substituted one pass per sequence, so in
+  `DB_PATH="C:\\new_folder"` the second backslash paired with the `n` and emitted
+  a real newline: the stored value became `C:\` + LF + `ew_folder`. Escapes are
+  consumed in one left-to-right pass now, and a genuine `\n` still expands.
 
 ## [0.1.0] - 2026-12-10
 
