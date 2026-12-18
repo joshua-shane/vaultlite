@@ -113,7 +113,7 @@ vaultlite audit [--stale-days N]   (default 90)
 
 ## `vaultlite guard` (pre-commit)
 
-Git pre-commit tripwire: refuses staged vault files, .env-named files, and staged content matching credential formats.
+Git pre-commit tripwire: refuses staged vault files, .env-named files, staged content matching credential formats, and staged blobs it cannot read.
 
 ```bash
 vaultlite guard    (wire: .git/hooks/pre-commit -> `node <path>/dist/cli.js guard`)

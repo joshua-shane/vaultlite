@@ -8,6 +8,10 @@
  *      staged;
  *   3. staged content contains a credential shape from secretrules.ts.
  *
+ * Content that cannot be read at all — an index blob past `git show`'s buffer
+ * limit — is a separate fourth case: reported, never treated as clean, because a
+ * passing guard has to mean the staged set was actually looked at.
+ *
  * It reads the INDEX (git show :path), so what gets checked is what would be
  * committed, not what happens to sit on disk. Findings carry redacted
  * snippets only.
@@ -75,9 +79,21 @@ export function runGuard(
         });
       }
     }
-    if (content !== null && content.length <= 4 * 1024 * 1024) {
-      findings.push(...scanContent(rel, content));
+    if (content === null) {
+      // git.ts caps `git show` at 32 MiB, so a bigger staged blob arrives as null
+      // instead of throwing. Certifying it as clean would mean passing a file the
+      // guard never read.
+      findings.push({
+        rule: "unscanned-content",
+        severity: "high",
+        file: rel,
+        line: 0,
+        snippet: path.basename(abs),
+        why: "the staged blob could not be read, so guard cannot certify its contents",
+      });
+      return;
     }
+    findings.push(...scanContent(rel, content));
   };
 
   for (const rel of names) check(rel, stagedContent(rel, cwd));

@@ -238,11 +238,14 @@ to tell "checked and clean" from "could not check".
 ## Git pre-commit hook
 
 `guard` checks the staged set (reading the git index, so it inspects what
-would actually be committed) against three failure modes: the vault file
+would actually be committed) against four failure modes: the vault file
 itself staged, plaintext-secrets filenames (`.env`, `secrets.json`, key/keystore
-files — `.env.example` exempted), and staged content matching credential
+files — `.env.example` exempted), staged content matching credential
 formats (GitHub, AWS, Stripe, npm, Slack, SendGrid, Google API keys, PEM
-private keys, credential-bearing URLs, high-entropy assignments).
+private keys, credential-bearing URLs, high-entropy assignments), and staged
+blobs whose content could not be read at all. The last one is a finding, not a
+pass: scanning costs about 60 ms per 4 MiB, so size is never a reason to certify
+a file that was never opened.
 
 ```bash
 # .git/hooks/pre-commit   (POSIX)

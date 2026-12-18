@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **`guard` no longer certifies content it never read.** Staged content above
+  4 MiB was excluded from the content scan with no finding, and anything past the
+  32 MiB `git show` buffer limit came back as `null` and was excluded the same
+  way — so a credential in a generated bundle or a large vendored file passed a
+  `pre-commit` hook that printed "guard clean" and exited 0. Content is now
+  scanned at any size the index hands back (measured ~60 ms per 4 MiB), and a blob
+  that cannot be read is a `high` `unscanned-content` finding rather than a pass.
+
 ## [0.1.0] - 2026-12-10
 
 First release.

@@ -87,7 +87,7 @@ export const COMMANDS: CommandMeta[] = [
     aliases: ["pre-commit"],
     summary:
       "Git pre-commit tripwire: refuses staged vault files, .env-named files, " +
-      "and staged content matching credential formats.",
+      "staged content matching credential formats, and staged blobs it cannot read.",
     usage: "vaultlite guard    (wire: .git/hooks/pre-commit -> `node <path>/dist/cli.js guard`)",
     exitCodes: "0 clean · 1 staged content refused · 2 not a git repo / corrupt vault",
   },

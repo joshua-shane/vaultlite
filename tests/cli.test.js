@@ -446,3 +446,35 @@ test("guard: refuses staged .env and credential content outside git exits 2", { 
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("guard: staged content past the old 4 MiB ceiling is still scanned", { skip: !hasGit && "git unavailable" }, () => {
+  const dir = tmpdir("vl-guardbig-");
+  try {
+    execFileSync("git", ["init", "-q", "."], { cwd: dir, stdio: "ignore" });
+    const pad = "const config = { name: \"svc\", reps: 0 };\n";
+    fs.writeFileSync(path.join(dir, "bundle.js"), `const t = "${fake.githubToken}";\n` + pad.repeat(150000), "utf8");
+    execFileSync("git", ["add", "bundle.js"], { cwd: dir, stdio: "ignore" });
+    const r = cli(["--vault", path.join(dir, ".vaultlite"), "guard"], { cwd: dir });
+    assert.equal(r.code, 1, `a token in a ~6 MiB bundle must not pass: ${r.stdout}`);
+    assert.match(r.stdout, /github-token/);
+    assert.ok(!r.stdout.includes(fake.githubToken), "findings must be redacted");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("guard: staged content it cannot read is reported, never certified clean", { skip: !hasGit && "git unavailable" }, () => {
+  const dir = tmpdir("vl-guardhuge-");
+  try {
+    execFileSync("git", ["init", "-q", "."], { cwd: dir, stdio: "ignore" });
+    // git.ts caps `git show` at 32 MiB, so this blob reaches guard as null
+    // content. Before, a null meant "nothing to report" and the commit passed.
+    fs.writeFileSync(path.join(dir, "vendor.bin"), "x".repeat(33 * 1024 * 1024), "utf8");
+    execFileSync("git", ["add", "vendor.bin"], { cwd: dir, stdio: "ignore" });
+    const r = cli(["--vault", path.join(dir, ".vaultlite"), "guard"], { cwd: dir });
+    assert.equal(r.code, 1, `unreadable staged content must not exit clean: ${r.stdout}`);
+    assert.match(r.stdout, /unscanned-content/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
